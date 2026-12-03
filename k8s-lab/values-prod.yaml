@@ -1,0 +1,4 @@
+replicaCount: 3
+appEnv: "produccion"
+ingress:
+  host: prod.mi-app.local

@@ -1,0 +1,4 @@
+replicaCount: 1
+appEnv: "desarrollo"
+ingress:
+  host: dev.mi-app.local
