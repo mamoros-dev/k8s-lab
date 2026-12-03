@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1 # API oficial de networking para Ingress
+kind: Ingress
+metadata:
+  name: mi-app-ingress
+spec:
+  ingressClassName: nginx        # Indica qué Ingress Controller debe leer esta regla
+  rules:
+    - host: mi-app.local         # El dominio virtual que interceptará NGINX
+      http:
+        paths:
+          - path: /              # Cualquier ruta que empiece por /
+            pathType: Prefix
+            backend:             # A dónde enviar el tráfico cuando coincida el dominio
+              service:
+                name: mi-app-service # Nombre exacto de tu Service ClusterIP
+                port:
+                  number: 80         # El 'port' expuesto por tu Service

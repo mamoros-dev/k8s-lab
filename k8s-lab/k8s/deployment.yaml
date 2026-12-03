@@ -1,0 +1,31 @@
+apiVersion: apps/v1        # Qué versión de la API de K8s entiende este recurso
+kind: Deployment           # Qué objeto queremos crear (un Deployment)
+metadata:                  # Datos para identificar el objeto
+  name: mi-app-deployment  # Nombre único de este Deployment
+  labels:                  # Etiquetas descriptivas del propio Deployment
+    app: mi-app
+spec:                      # El "estado deseado": qué queremos que K8s haga
+  replicas: 2              # Queremos 2 Pods idénticos corriendo a la vez
+  selector:                # Cómo sabe el Deployment qué Pods son suyos
+    matchLabels:
+      app: mi-app          # "Vigila cualquier Pod que tenga la etiqueta app: mi-app"
+  template:                # El molde para fabricar cada Pod nuevo
+    metadata:
+      labels:
+        app: mi-app        # Etiqueta que se pega al Pod (DEBE coincidir con matchLabels)
+    spec:                  # Qué lleva el Pod dentro
+      containers:
+        - name: mi-app-container
+          image: mi-app:v1
+          imagePullPolicy: Never # No busques en internet; usa la imagen cargada en el nodo
+          ports:
+            - containerPort: 8000 # Informativo: indica que uvicorn escucha en el 8000
+          env:                    # Inyecta variables de entorno al sistema del contenedor
+            - name: APP_ENV
+              value: "kubernetes-nativo"
+          livenessProbe:          # Sonda de salud: K8s vigila si la app sigue viva
+            httpGet:
+              path: /healthz      # Llama a esta ruta cada 10 segundos
+              port: 8000
+            initialDelaySeconds: 5 # Espera 5s tras arrancar antes de hacer la primera prueba
+            periodSeconds: 10

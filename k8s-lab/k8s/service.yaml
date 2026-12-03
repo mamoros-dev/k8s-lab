@@ -1,0 +1,12 @@
+apiVersion: v1             # Los Services pertenecen al núcleo básico (v1) de K8s
+kind: Service
+metadata:
+  name: mi-app-service     # Nombre DNS interno del Service dentro del clúster
+spec:
+  type: ClusterIP          # Solo accesible internamente dentro del clúster
+  selector:                # El puente de unión con los Pods:
+    app: mi-app            # Envía tráfico a todos los Pods con etiqueta app: mi-app
+  ports:
+    - protocol: TCP
+      port: 80             # Puerto por el que recibe llamadas el Service (puerta de entrada)
+      targetPort: 8000     # Puerto del contenedor al que reenvía el tráfico (puerta de destino)
