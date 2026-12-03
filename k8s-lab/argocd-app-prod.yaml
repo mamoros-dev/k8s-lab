@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/mamoros-dev/k8s-lab.git # URL de tu repositorio GitHub
     targetRevision: main          # Rama que ArgoCD vigilará 24/7
-    path: mi-app-chart            # Carpeta donde vive tu Chart de Helm
+    path: k8s-lab/mi-app-chart    # Carpeta donde vive tu Chart de Helm
     helm:
       valueFiles:
         - ../values-prod.yaml     # Qué archivo de valores debe aplicar
