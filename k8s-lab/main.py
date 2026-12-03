@@ -11,6 +11,7 @@ def read_root():
     return {
         "status": "online",
         "message": "¡Hola desde nuestro pod en Kubernetes!",
+        "version": "v2",
         "environment": ENVIRONMENT
     }
 

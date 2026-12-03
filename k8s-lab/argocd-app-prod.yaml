@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mi-app-prod-gitops
+  namespace: argocd               # SIEMPRE debe crearse dentro del namespace argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mamoros-dev/k8s-lab.git # URL de tu repositorio GitHub
+    targetRevision: main          # Rama que ArgoCD vigilará 24/7
+    path: mi-app-chart            # Carpeta donde vive tu Chart de Helm
+    helm:
+      valueFiles:
+        - ../values-prod.yaml     # Qué archivo de valores debe aplicar
+  destination:
+    server: https://kubernetes.default.svc # El clúster local donde corre ArgoCD
+    namespace: default            # Namespace donde desplegará los Pods
+  syncPolicy:
+    automated:                    # Activa el piloto automático (Auto-Sync)
+      prune: true                 # Si borras un recurso en Git, ArgoCD lo borra del clúster
+      selfHeal: true              # Si alguien modifica algo a mano con kubectl, ArgoCD lo revierte a lo que dice Git
