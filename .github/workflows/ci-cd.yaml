@@ -1,0 +1,35 @@
+name: Pipeline CI/CD - Build & Update GitOps
+
+# Cuándo se dispara este pipeline: cada vez que subimos código a la rama main
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'main.py'
+      - 'requirements.txt'
+      - 'Dockerfile'
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest # Máquina virtual limpia donde corre el proceso
+    steps:
+      # 1. Descarga tu código del repositorio
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # 2. Genera una etiqueta única basada en el hash del commit (ej: sha-a1b2c3d)
+      - name: Generar tag de versión
+        id: vars
+        run: echo "TAG=v1.${GITHUB_RUN_NUMBER}" >> $GITHUB_OUTPUT
+
+      # 3. Construye la imagen Docker (aquí se subiría a Docker Hub en producción)
+      - name: Build de la imagen Docker
+        run: |
+          docker build -t mi-app:${{ steps.vars.outputs.TAG }} .
+          echo "Imagen mi-app:${{ steps.vars.outputs.TAG }} construida con éxito"
+
+      # 4. Actualiza la versión en el Chart de Helm (Disparador GitOps)
+      - name: Actualizar tag en values-prod.yaml
+        run: |
+          sed -i "s/tag: .*/tag: ${{ steps.vars.outputs.TAG }}/g" values-prod.yaml
+          echo "Archivo values-prod.yaml actualizado para ArgoCD"
