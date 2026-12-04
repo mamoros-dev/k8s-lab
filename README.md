@@ -1,5 +1,27 @@
 # KUBERNETES
 
+![Kubernetes](https://img.shields.io/badge/Kubernetes-v1.30-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Helm](https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white)
+![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Dependabot](https://img.shields.io/badge/Dependabot-enabled-025E8C?style=for-the-badge&logo=dependabot&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+![](./images/diagrama.png)  
+
+## Table of contents
+
+- [FASE 0: Crear Cluster Kubernetes con Kind](#fase-0-crear-cluster-kubernetes-con-kind)
+- [FASE 1: El Contenedor Base Docker](#fase-1-el-contenedor-base-docker)
+- [FASE 2: Manifiestos Nativos de K8s](#fase-2-manifiestos-nativos-de-k8s)
+- [FASE 3: Acceso Externo Ingress](#fase-3-acceso-externo-ingress)
+- [FASE 4: Plantillas y Empaquetado Helm](#fase-4-plantillas-y-empaquetado-helm)
+- [FASE 5: Automatizacion CI/CD con GitHub Actions y ArgoCD](#fase-5-automatizacion-cicd-con-github-actions-y-argocd)
+- [FASE 6: Observabilidad Prometheus y Grafana](#fase-6-observabilidad-prometheus-y-grafana)
+- [Author](#author)
 
 ## FASE 0: Crear Cluster Kubernetes con Kind
 
@@ -44,7 +66,9 @@ k8s-cluster-worker          Ready    <none>          83s    v1.30.0
 k8s-cluster-worker2         Ready    <none>          82s    v1.30.0
 ```
 
-## FASE 1: El Contenedor Base (Docker). 
+![](./images/cluster.png)  
+
+## FASE 1: El Contenedor Base Docker 
 + Crearemos una aplicación web ultrasencilla (en Python o Node.js), escribiremos su Dockerfile, la empaquetaremos y la probaremos localmente.
 
 **Paso 1: El código de la aplicación (Python / FastAPI)**
@@ -140,7 +164,7 @@ docker build -t mi-app:v1 .
 
 ![](./images/dockerfile.png)  
 
-## FASE 2: Manifiestos Nativos de K8s. 
+## FASE 2: Manifiestos Nativos de K8s 
 + Traduciremos esa app a Kubernetes usando solo YAML puros: un Deployment (para los pods y réplicas) y un Service (ClusterIP/NodePort) para que se comuniquen.
 
 + En Kubernetes no lanzamos contenedores sueltos: creamos un **Deployment** (que gestiona réplicas y auto-recuperación) y un **Service** (que les da una IP y nombre DNS estable).
@@ -307,7 +331,7 @@ mi-app-deployment-c66c55cf-spqtn   1/1     Running   0          64s
 mi-app-deployment-c66c55cf-zjb22   1/1     Running   0          23s
 ```
 
-## FASE 3: Acceso Externo (Ingress). 
+## FASE 3: Acceso Externo Ingress
 + Añadiremos un Ingress Controller local para mapear un dominio falso (ej: mi-app.local) hacia nuestro servicio, entendiendo cómo funciona el enrutamiento y los mapeos de puertos.
 
 + Hasta ahora tuviste que usar `kubectl port-forward` (un túnel manual de desarrollo) porque `mi-app-service es de tipo ClusterIP`. En producción jamás se usa `port-forward`.
@@ -470,7 +494,7 @@ ingress-nginx-controller-657d7fbc7f-srdhm   1/1     Running   0          32s   1
 > kubectl patch deployment ...: En lugar de descargar el YAML gigante de NGINX, editarlo a mano y volver a aplicarlo, kubectl patch inyecta quirúrgicamente un trozo de configuración JSON dentro de un objeto que ya existe en el clúster.  
 
 
-## FASE 4: Plantillas y Empaquetado (Helm). 
+## FASE 4: Plantillas y Empaquetado Helm
 + Convertiremos nuestros YAML puros en un Chart de Helm. Parametrizar los valores (values.yaml) para simular entornos de "Desarrollo" y "Producción".
 
 + En un entorno profesional nunca despliegas la misma configuración en Desarrollo (1 réplica, dominio dev.mi-app.local, APP_ENV=dev) que en Producción (3 réplicas, dominio prod.mi-app.local, APP_ENV=prod). Mantener carpetas duplicadas con cientos de líneas de YAML sería un infierno de errores humanos.
@@ -494,7 +518,6 @@ type: application
 version: 0.1.0        # Versión de este paquete de Helm
 appVersion: "v1"      # Versión de tu aplicación Docker
 ```
-
 
 + Crear values.yaml (Valores por defecto):
 ```YAML
@@ -796,10 +819,293 @@ REVISION        UPDATED                         STATUS          CHART           
 ```
 > Toma la fotografía exacta de la Revisión 1 (3 réplicas, imagen v1, valores originales) y la vuelve a aplicar creando una Revisión 3 limpia. En cuestión de segundos producción vuelve a estar estable.
 
++ **Desinstalar limpiamente (helm uninstall):** A diferencia de kubectl delete donde puedes dejarte un Service o un Ingress huérfano olvidado, helm uninstall <nombre-release> elimina todos los recursos asociados a ese despliegue de un solo golpe.
+```bash
+helm uninstall mi-app-dev
+helm uninstall mi-app-prod
+```
 
-## FASE 5: Automatización (CI/CD con GitHub Actions o ArgoCD). 
-+ En lugar de Jenkins (que es más antiguo y complejo), introduciremos el concepto de GitOps o pipelines modernas para automatizar que cada cambio en el código actualice el despliegue en K8s.
+## FASE 5: Automatizacion CI/CD con GitHub Actions y ArgoCD
++ En el mundo real, un ingeniero DevOps nunca ejecuta docker build ni helm upgrade desde su portátil hacia producción. Si te vas de vacaciones o tu portátil se rompe, nadie sabría qué versión exacta está desplegada.
+
++ Aquí entran dos conceptos fundamentales que te van a preguntar en cualquier entrevista: CI (Integración Continua) y CD / GitOps (Entrega Continua).
+  - **CI (GitHub Actions):** Cada vez que haces git push de un cambio en main.py, un servidor automático en la nube compila la imagen Docker, pasa los tests y la sube a un registro (como Docker Hub o GitHub Container Registry) con una nueva etiqueta (v2).
+  - **CD / GitOps (ArgoCD):** En lugar de que GitHub Actions tenga las contraseñas de tu clúster Kubernetes para "empujar" cambios desde fuera (modelo Push, más inseguro), instalamos ArgoCD dentro de tu clúster (modelo Pull). ArgoCD vigila tu repositorio Git 24/7; en cuanto detecta que cambiaste tag: v1 por tag: v2 en values-prod.yaml, ArgoCD descarga el cambio y actualiza tu Helm Chart automáticamente.
+
++ **Construir el Pipeline de CI (.github/workflows/ci-cd.yaml):** 
+```YAML
+.github/workflows/ci-cd.yaml
+
+name: Pipeline CI/CD - Build & Update GitOps
+
+# Cuándo se dispara este pipeline: cada vez que subimos código a la rama main
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'main.py'
+      - 'requirements.txt'
+      - 'Dockerfile'
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest # Máquina virtual limpia donde corre el proceso
+    steps:
+      # 1. Descarga tu código del repositorio
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # 2. Genera una etiqueta única basada en el hash del commit (ej: sha-a1b2c3d)
+      - name: Generar tag de versión
+        id: vars
+        run: echo "TAG=v1.${GITHUB_RUN_NUMBER}" >> $GITHUB_OUTPUT
+
+      # 3. Construye la imagen Docker (aquí se subiría a Docker Hub en producción)
+      - name: Build de la imagen Docker
+        run: |
+          docker build -t mi-app:${{ steps.vars.outputs.TAG }} .
+          echo "Imagen mi-app:${{ steps.vars.outputs.TAG }} construida con éxito"
+
+      # 4. Actualiza la versión en el Chart de Helm (Disparador GitOps)
+      - name: Actualizar tag en values-prod.yaml
+        run: |
+          sed -i "s/tag: .*/tag: ${{ steps.vars.outputs.TAG }}/g" values-prod.yaml
+          echo "Archivo values-prod.yaml actualizado para ArgoCD"
+```
+> paths: Si solo editas un README, el pipeline no gasta tiempo compilando Docker. Además, en lugar de sobrescribir siempre v1 o latest, se usa ${{ steps.vars.outputs.TAG }} para que cada versión sea inmutable y rastreable.
 
 
++ **Instalar ArgoCD en tu Clúster Local (El Motor GitOps):** Ahora vamos a instalar ArgoCD en tu clúster Kind para que ver cómo funciona un controlador GitOps real.
+```bash
+# Crea un namespace dedicado y descarga los manifiestos oficiales de ArgoCD:
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
-## FASE 6: ¿Qué está pasando? (Observabilidad). Añadiremos Prometheus y Grafana (vía Helm) para ver los logs y métricas de nuestra aplicación.
+# Espera a que los Pods de ArgoCD estén listos (Running):
+## Tarda entre 1 y 2 minutos porque instala el servidor web, el controlador de aplicaciones y Redis
+kubectl wait --namespace argocd \
+     --for=condition=ready pod \
+     --selector=app.kubernetes.io/part-of=argocd \
+     --timeout=180s
+
+# Obtén la contraseña inicial de administrador que genera ArgoCD:
+## usuario: admin
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
+
+# Accede a la interfaz visual de ArgoCD en tu navegador:
+## Abre un túnel temporal hacia el servidor de ArgoCD:
+kubectl port-forward svc/argocd-server -n argocd 8081:443
+```
+> Vemos que está vacío porque no hemos conectado aun nuestro Helm con el repo git  
+![](./images/argocd.png)  
+
++ **Simula el paso de CI (Nueva versión v2 de tu app):**
+```bash
+# Edita main.py y añade un campo "version": "v2" en el JSON que devuelve @app.get("/").
+## Compila mi-app:v2 y cárgala en Kind:
+docker build -t mi-app:v2 .
+kind load docker-image mi-app:v2 --name k8s-cluster
+
+# Simula el despliegue en Desarrollo primero (como haría el pipeline): Actualiza el archivo values-dev.yaml añadiendo:
+image:
+  tag: v2
+
+# aplica el cambio solo en Dev (dejando Prod intacto en v1):
+helm upgrade mi-app-dev ./mi-app-chart -f values-dev.yaml
+
+# curl -i http://dev.mi-app.local
+{"status":"online","message":"¡Hola desde nuestro pod en Kubernetes!","version":"v2","environment":"desarrollo"
+
+## Si falla, reiniciar deployment: kubectl rollout restart deployment mi-app-dev-deployment
+```
+
++ **Conectar Helm con repo GIT**: 
+```YAML
+argocd-app-prod.yaml
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mi-app-prod-gitops
+  namespace: argocd               # SIEMPRE debe crearse dentro del namespace argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mamoros-dev/k8s-lab.git # URL de tu repositorio GitHub
+    targetRevision: main          # Rama que ArgoCD vigilará 24/7
+    path: k8s-lab/mi-app-chart    # Carpeta donde vive tu Chart de Helm
+    helm:
+      valueFiles:
+        - ../values-prod.yaml     # Qué archivo de valores debe aplicar
+  destination:
+    server: https://kubernetes.default.svc # El clúster local donde corre ArgoCD
+    namespace: default            # Namespace donde desplegará los Pods
+  syncPolicy:
+    automated:                    # Activa el piloto automático (Auto-Sync)
+      prune: true                 # Si borras un recurso en Git, ArgoCD lo borra del clúster
+      selfHeal: true              # Si alguien modifica algo a mano con kubectl, ArgoCD lo revierte a lo que dice Git
+```
+> selfHeal: true: Si un compañero entra al clúster a las 2 de la tarde y borra un Service o cambia las réplicas a mano con kubectl, ArgoCD detecta que el clúster ya no coincide con Git (OutOfSync) y en segundos lo restaura automáticamente al estado declarado en el repositorio.  
+
++ Subimos el código a Github y desplegamos argocd:
+```bash
+kubectl apply -f argocd-app-prod.yaml
+application.argoproj.io/mi-app-prod-gitops created
+```
+
++ ** kubectl rollout restart**: ¿Cómo reinicias una aplicación en Kubernetes sin que los usuarios sufran un corte de servicio?
+  - nyecta una anotación de fecha/hora: Cuando ejecutas kubectl rollout restart deployment mi-app-dev-deployment, Kubernetes añade una etiqueta oculta en la plantilla del Pod con la hora exacta (kubectl.kubernetes.io/restartedAt: "2026-12-04T00:34:00Z").
+  - Engaña al controlador de cambios: Como la plantilla del Pod cambió (tiene una anotación nueva), Kubernetes cree que hay una versión nueva y activa una estrategia llamada Rolling Update (actualización gradual).
+  - El baile del reemplazo sin caída:
+    + Primero crea un Pod nuevo con la imagen v2 cargada.
+    + Espera a que ese Pod nuevo pase su sonda de salud (/healthz) y esté Ready 1/1.
+    + Solo cuando el Pod nuevo ya está recibiendo tráfico del Service, Kubernetes manda la señal de apagado (SIGTERM) al Pod antiguo y lo elimina.
+> Conclusión profesional: Nunca borres todos los Pods a la vez con kubectl delete pod --all en producción (provocarías caída total). Usa siempre kubectl rollout restart.  
+```bash
+kubectl get pods -n argocd
+NAME                                                READY   STATUS             RESTARTS       AGE
+argocd-application-controller-0                     1/1     Running            0              45m
+argocd-applicationset-controller-6bf4f79b48-vpt55   0/1     CrashLoopBackOff   9 (4m1s ago)   45m
+argocd-dex-server-7c6cd999b-2zrf7                   1/1     Running            0              45m
+argocd-notifications-controller-6996657d7c-bwgd6    1/1     Running            0              45m
+argocd-redis-7677869d6-vw55j                        1/1     Running            0              45m
+argocd-repo-server-77f94cd5f6-km7vp                 1/1     Running            0              45m
+argocd-server-5b5b845674-7pgps                      1/1     Running            0              45m
+
+helm uninstall mi-app-prod
+release "mi-app-prod" uninstalled
+k8s-lab (main) ❯ kubectl get pods -n argocd
+NAME                                                READY   STATUS    RESTARTS         AGE
+argocd-application-controller-0                     1/1     Running   0                54m
+argocd-applicationset-controller-6bf4f79b48-vpt55   1/1     Running   11 (5m48s ago)   54m
+argocd-dex-server-7c6cd999b-2zrf7                   1/1     Running   0                54m
+argocd-notifications-controller-6996657d7c-bwgd6    1/1     Running   0                54m
+argocd-redis-7677869d6-vw55j                        1/1     Running   0                54m
+argocd-repo-server-77f94cd5f6-km7vp                 1/1     Running   0                54m
+argocd-server-5b5b845674-7pgps    
+                  1/1     Running   0                54m
+k8s-lab (main) ❯ kubectl get pods
+NAME                                             READY   STATUS    RESTARTS   AGE
+mi-app-dev-deployment-84c75b9849-p87j9           1/1     Running   0          36m
+mi-app-prod-gitops-deployment-7b6d84b458-2wv85   1/1     Running   0          14m
+mi-app-prod-gitops-deployment-7b6d84b458-g675f   1/1     Running   0          14m
+mi-app-prod-gitops-deployment-7b6d84b458-qkqf5   1/1     Running   0          14m
+```
+> Si falla el despliegue es porque lo lanzamos manualmente el entorno prod. Al eliminarlo, argocd detecta nuestro repo y lo vuelvo a lanzar automatico y ahora sí saldrá bien sincronizado y activo.
+
+![](./images/argocd-prod.png)  
+
+
+## FASE 6: Observabilidad Prometheus y Grafana
+
++ En Kubernetes, la observabilidad estándar de la industria se apoya en dos herramientas:
+  - **Prometheus (El recolector):** Es una base de datos de series temporales. Cada pocos segundos visita todos los componentes del clúster (nodos, Pods, Ingress) y recolecta métricas numéricas (CPU, RAM, tráfico de red, reinicios).
+  - **Node Exporter y Kube-State-Metrics (Los sensores):**
+    + **node-exporter:** Corre en cada nodo de Kind para medir la salud física del servidor (CPU, disco, red del host).
+    + **kube-state-metrics:** Traduce el estado de la API de Kubernetes a métricas (ej. "¿cuántas réplicas desea el Deployment vs. cuántas están listas?").
+  - **Grafana (El cuadro de mandos):** Se conecta a Prometheus y transforma esos millones de números en gráficas visuales, paneles de estado y alertas.
+
++ **Instalación del Stack completo con helm (kube-prometheus-stack)**:
+```bash
+# Añade el repositorio oficial de Prometheus a Helm y actualiza tu catálogo:
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+
+# Crea un namespace dedicado monitoring e instala el stack:
+kubectl create namespace monitoring
+helm install prometheus prometheus-community/kube-prometheus-stack --namespace monitoring
+
+# Verifica que todos los Pods de monitorización estén corriendo:
+kubectl get pods -n monitoring
+```
+
++ Entrar a grafana y ver el cluster en vivo:
+```bash
+# Obtén la contraseña de administrador de Grafana (el usuario es admin):
+kubectl get secret --namespace monitoring prometheus-grafana -o jsonpath="{.data.admin-password}" | base64 -d; echo
+
+# Abre un túnel hacia el Service de Grafana:
+kubectl port-forward svc/prometheus-grafana -n monitoring 3000:80
+```
+> Busca y abre el dashboard Kubernetes / Compute Resources / Namespace (Pods) (o busca default en el filtro de Namespace arriba).  
+
++ Ver métricas de prueba en grafana:
+```bash
+# Con Grafana abierto en el dashboard de Pods del namespace default, abre una terminal y genera algo de tráfico continuo contra tu aplicación de producción:
+while true; do curl -s http://prod.mi-app.local > /dev/null; sleep 0.2; done
+
+# Mira en Grafana cómo suben las gráficas de CPU Usage, Memory Usage y Network I/O exactamente en tus 3 Pods de mi-app-prod-deployment.
+
+# Cómo ver los logs de tu aplicación desde terminal (el tercer pilar de la observabilidad): Métricas (Prometheus) + Dashboards (Grafana) + Logs:
+kubectl logs -l app=mi-app-prod --tail=20 -f
+INFO:     10.244.0.5:35366 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35320 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35380 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37248 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37262 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37270 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37280 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37294 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37298 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37302 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37318 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37332 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37342 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45966 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35388 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35402 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35410 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35366 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35418 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35424 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:35410 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45968 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59294 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59308 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45978 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59320 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59326 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59332 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.1.1:50618 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59338 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.2.1:49402 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45982 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:37318 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45986 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45966 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45992 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:45998 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59294 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59350 - "GET / HTTP/1.1" 200 OK
+INFO:     10.244.0.5:59364 - "GET / HTTP/1.1" 200 OK
+failed to create fsnotify watcher: too many open filesfailed to create fsnotify watcher: too many open filesINFO:     10.244.0.5:36182 - "GET / HTTP/1.1" 200 OK
+```
+> Verás en tiempo real cada petición GET / HTTP/1.1 200 OK que uvicorn registró dentro de tus Pods.  
+> `INFO: 10.244.0.5:35366 - "GET / HTTP/1.1" 200 OK:` ¿Quién es la IP 10.244.0.5? Es la IP interna del Pod ingress-nginx-controller que viste antes en k8s-cluster-control-plane. Demuestra que tus peticiones pasan por NGINX y llegan a tus Pods.  
+> `INFO: 10.244.1.1:50618 - "GET /healthz HTTP/1.1" 200 OK y 10.244.2.1`: ¿Quiénes son .1.1 y .2.1? Son las IPs de tus dos Worker Nodes (worker y worker2). El agente kubelet de cada nodo llama cada 10 segundos a /healthz para verificar la livenessProbe que definiste en la Fase 2.  
+> `failed to create fsnotify watcher: too many open files`: Un error clásico en entornos Kind sobre Linux/WSL. Como ejecutas 3 nodos de Kubernetes dentro de contenedores Docker en un mismo kernel anfitrión, todos comparten el límite de vigilantes de archivos abiertos (inotify) del sistema operativo. Ampliando los límites del kernel con sysctl: `sudo sysctl fs.inotify.max_user_watches=524288 / sudo sysctl fs.inotify.max_user_instances=512`  
+
++ El namespace monitoring:
+  - **prometheus-prometheus-kube-prometheus-prometheus-0 (StatefulSet):** El motor de Prometheus. Se despliega como StatefulSet (no Deployment) porque guarda una base de datos de métricas en disco que debe sobrevivir si el Pod se reinicia.
+  - **prometheus-prometheus-node-exporter (3 Pods - DaemonSet):** Fíjate en que hay exactamente 3 copias: una en control-plane, otra en worker y otra en worker2. Es un DaemonSet, un objeto de Kubernetes que garantiza que corra exactamente una copia en cada servidor físico del clúster para medir CPU, RAM y disco del host.
+  - **prometheus-kube-state-metrics:** Escucha la API de Kubernetes y traduce estados (ej. Pods en CrashLoopBackOff, Deployments sin réplicas listas) a números que Prometheus pueda graficar.
+  - **prometheus-kube-prometheus-operator:** El gestor inteligente que permite configurar Prometheus usando recursos nativos de Kubernetes (ServiceMonitor, PrometheusRule) en lugar de editar archivos de configuración gigantes a mano.
+  - **prometheus-grafana:** El servidor visual que consulta los datos a Prometheus.  
+```bash
+kubectl get pods -n monitoringn filesk8s-lab (main) ❯ 
+NAME                                                     READY   STATUS    RESTARTS   AGE
+alertmanager-prometheus-kube-prometheus-alertmanager-0   2/2     Running   0          6m21s
+prometheus-grafana-54c66d8889-kf646                      3/3     Running   0          6m31s
+prometheus-kube-prometheus-operator-8648c4b74d-8w2mp     1/1     Running   0          6m31s
+prometheus-kube-state-metrics-86b6cf8664-762bl           1/1     Running   0          6m31s
+prometheus-prometheus-kube-prometheus-prometheus-0       2/2     Running   0          6m20s
+prometheus-prometheus-node-exporter-2qf9s                1/1     Running   0          6m31s
+prometheus-prometheus-node-exporter-wbzp2                1/1     Running   0          6m31s
+prometheus-prometheus-node-exporter-zcj2j                1/1     Running   0          6m31s
+```
+
+![](./images/grafana.png)  
+
+## Author
+
++ Miguel — [GitHub](https://github.com/mamoros-dev) · [LinkedIn](https://www.linkedin.com/in/miguel-amoros-moret/)
