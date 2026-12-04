@@ -15,7 +15,7 @@ jobs:
     steps:
       # 1. Descarga tu código del repositorio
       - name: Checkout del código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 2. Genera una etiqueta única basada en el hash del commit (ej: sha-a1b2c3d)
       - name: Generar tag de versión
