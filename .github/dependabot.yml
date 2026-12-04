@@ -1,0 +1,20 @@
+version: 2
+updates:
+  # 1. Dependencias de Python (FastAPI, Uvicorn)
+  - package-ecosystem: "pip"
+    directory: "/k8s-lab"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # 2. Imagen base del Dockerfile (python:3.11-slim)
+  - package-ecosystem: "docker"
+    directory: "/k8s-lab"
+    schedule:
+      interval: "weekly"
+
+  # 3. Acciones de GitHub Actions (actions/checkout, etc.)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
