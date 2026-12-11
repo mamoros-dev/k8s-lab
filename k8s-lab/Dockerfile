@@ -1,5 +1,5 @@
 # Utiliza una imagen base ligera de Python (python:3.11-slim).
-FROM python:3.11-slim
+FROM python:3.13-slim
 # Define un directorio de trabajo dentro del contenedor (ejemplo: /app).
 WORKDIR /app
 # Copia el requirements.txt e instala las dependencias usando pip install --no-cache-dir -r requirements.txt.
