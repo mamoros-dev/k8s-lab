@@ -31,7 +31,7 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 
 # Copiamos el código de la aplicación y asignamos propiedad al usuario no-root
-COPY --chown=10001:10001 main.py .
+COPY --chown=10001:10001 app/ ./app/
 
 # Añadimos el venv al PATH de la imagen final para que 'uvicorn' se encuentre directo
 ENV PATH="/opt/venv/bin:$PATH"
@@ -43,7 +43,7 @@ USER 10001:10001
 EXPOSE 8000
 
 # Define el comando por defecto (CMD) para arrancar la app con uvicorn:
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 
 
