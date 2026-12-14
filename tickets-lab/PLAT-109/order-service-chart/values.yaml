@@ -1,0 +1,74 @@
+replicaCount: 2
+
+image:
+  repository: order-service
+  tag: test
+  pullPolicy: Never
+
+service:
+  type: ClusterIP
+  port: 8000
+
+serviceAccount:
+  create: true
+  automount: true
+  name: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls: []
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  allowPrivilegeEscalation: false
+
+env:
+  APP_ENV: "staging"
+  REDIS_HOST: "order-service-redis-master"
+  REDIS_PORT: "6379"
+
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "256Mi"
+
+probes:
+  path: /healthz
+  port: 8000
+
+redis:
+  enabled: false
+  architecture: standalone
+  image:
+    repository: bitnami/redis
+    tag: "7.4"
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: false
+
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs: []
+  hostnames: []
+  rules: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 100
+  targetCPUUtilizationPercentage: 80

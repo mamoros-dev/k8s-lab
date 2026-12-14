@@ -1,0 +1,6 @@
+dependencies:
+- name: redis
+  repository: https://charts.bitnami.com/bitnami
+  version: 20.6.2
+digest: sha256:5dd8932a05750d7636bfca170b895264d08bfb94b15cc905760518aa8b849c7f
+generated: "2026-12-14T22:51:09.48776125+01:00"
