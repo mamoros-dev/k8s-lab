@@ -50,4 +50,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build order-service Docker image
-        run: docker build -t order-service:${{ github.sha }} -f tickets-lab/PLAT-108/Dockerfile .
+        run: docker build -t order-service:${{ github.sha }} -f Dockerfile .
