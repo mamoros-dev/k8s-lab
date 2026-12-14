@@ -1,0 +1,15 @@
+# Entorno virtual local
+.venv/
+venv/
+
+# Bytecode y cachés de Python / pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Secretos o variables locales
+.env
+*.local
+*.pem
+*.key
