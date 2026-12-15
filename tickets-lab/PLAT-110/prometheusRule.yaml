@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: order-service-alerts
+  namespace: monitoring
+  labels:
+    release: kube-stack
+spec:
+  groups:
+    - name: order-service.rules
+      rules:
+        - alert: OrderServiceDown
+          expr: up{namespace="monitoring", job="order-service-monitor"} == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "order-service no responde al scraping de Prometheus"
+            description: "El target de order-service en ops-t9-orders lleva más de 1 minuto con up == 0."
